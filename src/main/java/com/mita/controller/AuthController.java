@@ -2,8 +2,12 @@ package com.mita.controller;
 
 import com.mita.dto.LoginRequest;
 import com.mita.dto.LoginResponse;
+import com.mita.dto.RegisterRequest;
 import com.mita.dto.UserDto;
+import com.mita.entity.User;
+import com.mita.service.AuthService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -11,25 +15,30 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/auth")
 public class AuthController {
 
-    /**
-     * Login endpoint - returns mock JWT token.
-     * 
-     * TODO: Implement real authentication with database lookup and JWT generation
-     */
+    private final AuthService authService;
+
+    public AuthController(AuthService authService) {
+        this.authService = authService;
+    }
+
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
-        // Mock response - always returns success for any credentials
-        // TODO: Replace with real authentication logic
-        
-        UserDto user = new UserDto(1L, request.getUsername());
-        String mockToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwidXNlcm5hbWUiOiJ0ZXN0dXNlciJ9.MOCK";
-        
-        return ResponseEntity.ok(new LoginResponse(mockToken, user));
+        try {
+            LoginResponse response = authService.login(request);
+            return ResponseEntity.ok(response);
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
     }
-    
-    // TODO: Implement registration endpoint
-    // @PostMapping("/register")
-    
-    // TODO: Implement logout endpoint
-    // @PostMapping("/logout")
+
+    @PostMapping("/register")
+    public ResponseEntity<UserDto> register(@Valid @RequestBody RegisterRequest request) {
+        try {
+            User user = authService.register(request.getUsername(), request.getPassword());
+            return ResponseEntity.status(HttpStatus.CREATED)
+                    .body(new UserDto(user.getId(), user.getUsername()));
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).build();
+        }
+    }
 }
